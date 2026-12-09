@@ -2,13 +2,18 @@
 
 **When does correcting stockout-censored sales actually improve replenishment decisions?**
 
+Across 13 complete retrospective weeks, forecasts using reconstructed demand led
+to more purchasing and higher simulated service. **With the same total weekly
+purchases, reconstructed-demand plans had lower aggregate proxy service in all
+13 weeks.** These are simulated comparisons, not observed retailer outcomes.
+
 This study connects demand reconstruction, time-ordered prediction, a seven-day
 linear program, and retrospective policy evaluation on the public
 [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT)
 dataset. It studies a fixed portfolio of 25 products at Store 274, comparing
 predictions made from observed sales with predictions made from reconstructed
-demand. **The central result is that better demand information and higher
-simulated service need not imply better allocation under the same budget.**
+demand. The study asks when improvements in input information lead to
+meaningfully better resource-allocation decisions.
 
 ## Main findings
 
@@ -28,7 +33,7 @@ Under fixed, **forecast-feasible** common budgets, the following
 post-hoc sensitivity analysis excludes weeks where a purchase equality would
 force either model to buy more than its own forecast total:
 
-| Common purchases as share of seven-day capacity | Eligible weeks | Original Stage-2 LP selector | Alternative optimal selector |
+| Common purchases as share of seven-day capacity | Eligible weeks | Standard LP allocation | Alternative equally optimal allocation |
 |---|---:|---:|---:|
 | 60% | 13 | −1.09 pp | −2.05 pp |
 | 70% | 10 | −1.29 pp | −1.72 pp |
@@ -40,9 +45,10 @@ force either model to buy more than its own forecast total:
 The rows above use different subsets of weeks; they are **descriptive, not a
 causal dose-response comparison**. The full 60–100% forced-purchase experiment
 is retained in regenerated CSVs, but purchases above a model's forecast total
-cannot be interpreted as pure resource-allocation efficiency. Different LP
-optimal solutions can give different simulated outcomes despite matching
-forecast-service and fairness optima.
+cannot be interpreted as pure resource-allocation efficiency. The LP can
+choose different purchase schedules that are equally good for
+its forecast-service and fairness objectives. Those equally optimal schedules
+may nonetheless lead to different simulated results.
 
 ## Research workflow
 

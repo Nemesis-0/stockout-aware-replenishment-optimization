@@ -17,6 +17,5 @@ __pycache__/
 *.tmp
 *.zip
 
-# Integration-stage metadata (never publish)
 INTEGRATION_BUILD.json
 INTEGRATION_DIAGNOSTICS/
