@@ -152,7 +152,7 @@ FreshRetailNet-LT also provides:
 0.9 indicates a 10% discount.
 
 These variables are available as contextual covariates but are not used as
-decision variables in the final 2026 replenishment optimization model.
+decision variables in the replenishment optimization model.
 
 In particular, `discount` is not interpreted as an absolute selling price.
 The dataset does not provide the absolute prices, procurement costs, or
@@ -251,3 +251,10 @@ planning-scenario assumptions.
 
 See `docs/model_specification.md` for the mathematical model and the complete
 optimization interpretation boundary.
+---
+
+## Time-Ordered Policy Evaluation
+
+The store/product cohort is selected using a full-period dataset audit; this selection is retrospective. Subsequent rolling-origin evaluation fits reconstruction profiles, prediction models, and daily capacity references strictly on observations preceding each origin. The four earliest forecast windows lack one product in the complete target week and are used only for forecast diagnostics, not full 25-product policy comparisons.
+
+The evaluation uses subsequent observed sales, a historical-rule recovered-demand proxy, and a sensitivity uplift above observed sales. Demand on stockout days is only partially observed. Product service and inventory trajectories are simulated under hypothetical normalized replenishment capacity, zero initial inventory, no backorders, and scenario retention. No observed retailer ordering or inventory is imputed from these scenario assumptions.

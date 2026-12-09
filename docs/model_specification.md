@@ -2,7 +2,7 @@
 
 ## 1. Scope
 
-The 2026 extension formulates a deterministic seven-day replenishment problem
+This study formulates a deterministic seven-day replenishment problem
 for the 25-product portfolio selected at Store 274. Demand inputs are the
 stockout-aware forecasts produced in `02_demand_analysis.ipynb`.
 
@@ -318,3 +318,44 @@ study the structure and implications of a replenishment decision problem.
 Optimization improvements relative to the myopic benchmark are therefore
 model-implied results under the stated planning scenario rather than observed
 business-performance gains.
+---
+
+## Retrospective Forecast-to-Decision Evaluation
+
+The original seven-day LP is the common optimizer for the full study. The retrospective policy evaluation freezes each forecast's replenishment decisions before examining the corresponding target week. The fixed cohort has 25 products. Seventeen weekly forecasting origins are evaluated, with thirteen complete-product weeks for policy comparisons.
+
+### Information available at each origin
+
+The demand-recovery reference is fitted on dates strictly before the decision origin. Four-week weekday means, Random Forest, and XGBoost use earlier reconstructed observations. A separate raw-sales weekday mean provides the no-recovery comparator. The capacity for each historical origin is the selected quantile of daily reconstructed-demand totals from **earlier** complete-portfolio days. The product cohort was selected retrospectively over the full source sample.
+
+### Inventory simulation and outcomes
+
+For a *frozen plan* $x_{it}$ and chosen evaluation demand $d^{\mathrm{eval}}_{it}$, the simulator starts from zero inventory and uses
+
+$$
+A_{it} = x_{it}+\alpha I_{i,t-1}, \qquad
+s_{it} = \min(A_{it},d^{\mathrm{eval}}_{it}), \qquad
+I_{it} = A_{it}-s_{it}.
+$$
+
+Expired inventory between dates is $(1-\alpha)I_{i,t-1}$. Demand remaining unmet on a day is not carried as a backorder. The simulator checks both demand conservation and inventory conservation. Aggregate fill rate is total served divided by total evaluation demand. Product fairness uses only products with strictly positive evaluation demand.
+
+Evaluation views are observed sales, the reference-fitted reconstructed-demand proxy, and a 1.5× multiplier on the reconstructed portion above observed sales. These are *sensitivity cases*, not estimates or confidence limits for true lost demand.
+
+### Common procurement and allocation
+
+In the native comparison, raw and reconstructed forecasts may cause different total purchase volumes. To examine allocation conditional on equal total procurement, the planning LP adds an exact weekly equality:
+
+$$\sum_{i,t}x_{it}=B.$$
+
+The common budget $B$ depends only on pre-origin forecasts and capacity. The baseline matched comparison uses the minimum of the two forecast totals and seven times daily capacity. A supplementary grid sets $B$ to 60%, 70%, 80%, 90%, and 100% of the modeled seven-day capacity, fixing the total **as an equality** in both LPs.
+
+When $B$ exceeds the total demand forecast by either model, the equality forces replenishment beyond forecast needs. Such rows are retained and marked as non-eligible for an at-or-below-forecast *allocation* interpretation. Do not describe a crossover at those high budgets as evidence of general allocation efficiency.
+
+### Degenerate optima and policy identification
+
+The Stage 2 service/fairness optimum need not select a unique procurement plan. Two deterministic allocations are examined: the solver's Stage 2 allocation and an additional just-in-time tertiary objective that preserves both planned optima within numerical tolerance. The difference between selectors is an identification sensitivity, not a statistical interval or an exhaustive bound over every optimal action.
+
+### Limitations and provenance
+
+All additional policy comparisons are exploratory and post-hoc. In particular, the original July evaluation week had already been inspected before the added policies and models were considered. Historical product-weeks should not be counted as independent product-day randomized trials. The underlying data do not provide actual counterfactual customer demand, purchase orders, inventory, or economic costs; comparisons are normalized simulated service and inventory outcomes, not demonstrated retailer savings.
