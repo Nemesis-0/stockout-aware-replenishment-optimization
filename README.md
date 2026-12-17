@@ -1,4 +1,4 @@
-# Stockout-Aware Replenishment Optimization for Perishable Retail
+# Stockout-Aware Replenishment Optimization
 
 **When does correcting stockout-censored sales actually improve replenishment decisions?**
 
@@ -140,7 +140,7 @@ outcomes from the 13-week decision replay.
   calibration use only pre-origin information *within that fixed cohort*.
 - The dataset contains sales, stockout indicators and related retail fields,
   **not observed retailer ordering, inventories, procurement costs or latent
-  lost demand**. Our ordering capacity, zero initial inventory and carryover
+  lost demand**. The assumed ordering capacity, zero initial inventory and carryover
   represent modeled scenarios rather than recovered retailer operations.
 - The recovered-demand proxy and 1.5× uplift case are assumptions, not
   observed counterfactual demand or statistical uncertainty bounds.
