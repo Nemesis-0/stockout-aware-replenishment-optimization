@@ -3,9 +3,11 @@
 **When does correcting stockout-censored sales actually improve replenishment decisions?**
 
 Across 13 complete retrospective weeks, forecasts using reconstructed demand led
-to more purchasing and higher simulated service. **With the same total weekly
-purchases, reconstructed-demand plans had lower aggregate proxy service in all
-13 weeks.** These are simulated comparisons, not observed retailer outcomes.
+to more purchasing and higher simulated service. Under the reported LP allocations,
+reconstructed-demand plans had lower aggregate proxy service in all 13 weeks
+at equal weekly purchase totals. Alternative optimal allocations can change
+individual weekly comparisons. These are simulated comparisons, not observed
+retailer outcomes.
 
 This study connects demand reconstruction, time-ordered prediction, a seven-day
 linear program, and retrospective policy evaluation on the public
@@ -25,7 +27,7 @@ reconstructed-demand proxy**, not measured retailer improvements.
 | Comparison | Recovered − raw | Interpretation |
 |---|---:|---|
 | Forecast-dependent replenishment, 13 weeks | **+9.41 pp** | Recovered-input LP purchases approximately 52.49 more units per week on average; the gain is **not** isolated allocation value |
-| Equal total weekly procurement, 13 weeks | **−1.55 pp** | Recovered-input LP has lower aggregate proxy service at the shared purchase total; worst-product fill improves by approximately 4.66 pp |
+| Equal total weekly procurement, 13 weeks (reported LP solutions) | **−1.55 pp** | Recovered-input LP has lower aggregate proxy service at the shared purchase total; worst-product fill improves by approximately 4.66 pp |
 
 ![Forecast-dependent versus equal-procurement policy comparisons](figures/policy_information_value.png)
 

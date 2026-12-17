@@ -7,6 +7,7 @@ observed. The evaluation is a scenario-based retrospective simulation.
 from __future__ import annotations
 import hashlib
 import json
+import subprocess
 import time
 from pathlib import Path
 import numpy as np
@@ -588,7 +589,21 @@ def paired_contrasts(results):
     return summaries
 
 
-def audit_results(results):
+def _source_commit():
+    """Read HEAD from this checkout, even when the notebook runs elsewhere."""
+    git_dir = Path(__file__).resolve().parents[1] / '.git'
+    if not git_dir.exists():
+        return None
+    try:
+        return subprocess.check_output(
+            ['git', f'--git-dir={git_dir}', 'rev-parse', '--verify', 'HEAD^{commit}'],
+            stderr=subprocess.DEVNULL, text=True, timeout=5,
+        ).strip() or None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def audit_results(results, *, run_commit=None):
     coverage=pd.read_csv(results/'week_coverage.csv')
     splits=pd.read_csv(results/'time_splits.csv')
     f=pd.read_csv(results/'forecast_scores.csv')
@@ -619,7 +634,9 @@ def audit_results(results):
     if len(sample)!=13*4*4*3:raise AssertionError('Missing detailed evidence')
     for left,right in [('fulfilled','served'),('unmet_total','unmet'),('total_replenishment','replenishment'),('decayed_total','decayed')]:
         if not np.allclose(sample[left],sample[right],atol=2e-5):raise AssertionError('Product-day reconciliation: '+left)
-    report={'status':'PASS','research_claim':'posthoc_simulation_only','source_git_head':'f7a87e6','forecast_origins':17,'complete_policy_weeks':13,
+    report={'status':'PASS','research_claim':'posthoc_simulation_only',
+            'historical_base_commit':'f7a87e6','run_commit':run_commit,
+            'forecast_origins':17,'complete_policy_weeks':13,
             'forecast_models':4,'capacity_quantiles':list(CAP_Q),'retention_scenarios':list(ALPHAS),'evaluation_demand_views':list(TARGETS),'reconciled_base_product_day_rows':len(trajectory),'paired_summaries':summary.to_dict('records')}
     (results/'SCIENTIFIC_AUDIT.json').write_text(json.dumps(report,indent=2,default=lambda x:float(x) if isinstance(x,np.floating) else int(x)),encoding='utf-8')
     return report
@@ -825,6 +842,7 @@ def run_full_evaluation(root,results_path=None):
         raise FileExistsError('Refusing to overwrite an existing research result directory: '+str(results))
     results.mkdir(parents=True,exist_ok=True)
     cache=results/'_checkpoints';cache.mkdir()
+    run_commit = _source_commit()
     ids,train,final=load_study_data(root)
     stage_coverage(root,ids,train,final,results)
     stage_forecast(root,ids,train,final,cache,results)
@@ -832,7 +850,7 @@ def run_full_evaluation(root,results_path=None):
     stage_decisions(ids,cache,results)
     paired_contrasts(results)
     budget=run_budget_grid(ids,cache,results)
-    audit=audit_results(results)
+    audit=audit_results(results, run_commit=run_commit)
     audit['matched_budget_grid']=budget
     audit['source_data']=['data/raw/train.parquet','data/raw/eval.parquet']
     audit['source_data_outside_git']=True
