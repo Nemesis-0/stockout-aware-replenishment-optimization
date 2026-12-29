@@ -2,7 +2,11 @@
 
 **When does correcting stockout-censored sales actually improve replenishment decisions?**
 
-In 13 weeks of simulation, plans based on reconstructed demand bought 52.49 more units per week and filled 9.41 percentage points more of the demand proxy than plans based on recorded sales. **At equal purchasing, the conclusion depends on which optimal schedule is used.** The archived solutions lost 1.55 points on average. A proportional timing rule gave a gain of 0.59 points, while all 200 random-direction comparisons gave losses. Both solutions attain the same forecast service and fairness for each model.
+A better forecast can lead to a worse replenishment plan. In a 13-week simulation at one store, reconstructing demand improved forecasting accuracy against a reconstructed proxy. The plans also bought 52.49 more normalized units per week and filled 9.41 percentage points more of that proxy.
+
+**At equal weekly purchases, the ranking depended on how the solver broke ties.** In the archived schedules, the reconstructed-input plan filled 1.55 percentage points less demand than the sales-input plan. Choosing the closest forecast-proportional schedule instead gave it a 0.59-point advantage. For each forecast, both schedules achieved the same planned service and minimum product fill. Actual lost sales remain unknown.
+
+[Check the weekly averages](#check-the-weekly-averages) · [Test the tie-breaking rule](#does-the-product-order-change-the-decision)
 
 ![Weekly proxy fill-rate contrasts for the archived and proportional schedules](figures/allocation_timing.svg)
 
@@ -25,15 +29,15 @@ reconstructed-demand proxy**, not measured retailer improvements.
 
 | Comparison | Recovered − raw | Interpretation |
 |---|---:|---|
-| Forecast-dependent replenishment, 13 weeks | **+9.41 pp** | Recovered-input LP purchases approximately 52.49 more units per week on average; the gain is **not** isolated allocation value |
+| Forecast-dependent replenishment, 13 weeks | **+9.41 pp** | Recovered-input LP purchases approximately 52.49 more normalized planning units per week on average; the gain is **not** isolated allocation value |
 | Equal total weekly procurement, 13 weeks (reported LP solutions) | **−1.55 pp** | Recovered-input LP has lower aggregate proxy service at the shared purchase total; worst-product fill improves by approximately 4.66 pp |
 
 The chart below preserves the original two-stage comparison. In the additional check, minimizing absolute distance from forecast-proportional purchases raised the worst-product difference to +5.09 pp. The aggregate result was positive in 10 of 13 weeks on the proxy and negative on average against recorded sales. This exploratory rule was chosen after the original analysis.
 
 ![Forecast-dependent versus equal-procurement policy comparisons](figures/policy_information_value.png)
 
-Under fixed, **forecast-feasible** common budgets, the following
-post-hoc sensitivity analysis excludes weeks where a purchase equality would
+Under fixed, **forecast-feasible** common budgets, the archived
+sensitivity analysis excludes weeks where a purchase equality would
 force either model to buy more than its own forecast total:
 
 | Common purchases as share of seven-day capacity | Eligible weeks | Standard LP allocation | Alternative equally optimal allocation |
@@ -63,6 +67,49 @@ At 30% of the reconstructed uplift, the recovered forecast had **1.04 points hig
 
 The horizontal axis varies only the assumed demand used to score the plans. Zero uses observed sales and one uses the full reconstruction. The data do not reveal which multiplier best describes unmet demand. [Methods, sign changes and week omissions](docs/model_specification.md#varying-the-demand-used-for-evaluation)
 
+## Check the weekly averages
+
+Run `python3 -B notebooks/check_service.py` from the repository root. The [52 summary rows](data/weekly_service.csv) cover 13 weeks under four assumptions about demand. They contain no individual transactions. The script needs only the Python standard library. It checks the weekly means, counts wins and drops each week in turn.
+
+To redraw both SVG figures, run `python3 -B notebooks/service_figures.py`. It checks the four weekly means against the [1,501-point demand path](data/demand_path.csv) and replaces only `figures/allocation_timing.svg` and `figures/demand_path.svg`.
+
+| Fraction of the reconstructed increment | WAPE gain | Archived schedule | New two-stage solve | Proportional timing |
+|---|---:|---:|---:|---:|
+| 0% | −4.086 | −3.127 | −3.016 | −0.357 |
+| 30% | −1.043 | −2.516 | −2.411 | +0.137 |
+| 100% | +3.738 | −1.550 | −1.507 | +0.588 |
+| 150% | +5.049 | −1.130 | −1.092 | +0.643 |
+
+All figures are percentage points. Positive values favor reconstruction. WAPE gain is the sales forecast's error minus the reconstructed forecast's error. Service differences use the opposite subtraction because higher fill is better. At 30%, the proportional plan improves service even as forecast accuracy deteriorates. Across 200 random linear tie-breaks the full-proxy contrast ranged from −1.994 to −1.166 points. These draws explore schedules and do not sample them uniformly.
+
+### Does the product order change the decision?
+
+Each of 25 permutations places the same 25 products in a different order in both planning problems, with the order held fixed across the 13 weeks. After solving, each row goes back to its original product before scoring. The comparison holds total weekly procurement fixed and checks feasibility, planned service and worst-product fill. The proportional choice must also retain the same minimum distance from its target.
+
+| Schedule | Range of 13-week mean fill differences | Positive means |
+|---|---:|---:|
+| Two-stage LP, solved again | −1.627 to −0.931 pp | 0/25 |
+| Proportional timing | +0.561 to +0.592 pp | 25/25 |
+
+Each difference is the reconstructed-input plan minus the sales-input plan, evaluated on the full reconstructed proxy. Reordering changed the size of the contrast. Its direction stayed the same within each rule in this exploratory run. The permutations reuse the same weeks and cannot quantify sampling uncertainty. Solver versions can select different schedules. The retrospective portfolio also requires product availability in the evaluation file.
+
+From the project root, with the [two source files](data/README.md) in place, run
+
+    python3 -B notebooks/demand_path.py --orders 25
+    python3 -B notebooks/allocation_sensitivity.py --directions 200
+
+The first command prints the demand path, including the 0.30 scenario, and repeats the allocation comparison with seed 452. The second uses random linear objectives. Both start from the public inputs. To replay the exact historical schedules, either command also accepts `--actions PATH` to a locally saved `base_equal_budget_actions.csv`. The archive is optional and is absent from this checkout.
+
+### Where could the unobserved demand fall?
+
+The [stress tests](notebooks/stress_checks.py) keep each week's extra demand fixed while moving it across product-days. I halve or double the relative weight on four groups, one at a time. The groups are stockouts longer than eight hours, stockouts longer than twelve hours, weekends and Monday through Wednesday. I renormalize within week and cap each increment at 1.5 times its original size before applying the scenario fraction.
+
+At full uplift the proportional contrast ranged from +0.525 to +0.641 points across the eight scenarios. With only 30% of the uplift, the range was +0.037 to +0.218. The lower end is close to zero. These scenarios bound neither the actual missing demand nor the service difference under other reconstruction errors.
+
+**Cohort selection.** Holding the store fixed and applying the selection criteria before March 24, 2025 gave 27 products. Over the 13 policy weeks, 468 product-days were missing and no week was complete. Rebuilding forecasts, capacity and budgets for the 21 products shared with the original cohort gave −1.426 points for the two-stage rule and +0.670 for proportional timing. The overlap still depends on later availability. Missing days were never set to zero.
+
+Run `python3 -B notebooks/stress_checks.py` after [setting up the data](data/README.md). Use `python3 -B notebooks/demand_path.py --weekly --grid` for weekly summaries and the full grid from a new solve. The historical column requires the optional schedule file.
+
 ## Research workflow
 
 | Notebook | Question and output |
@@ -88,7 +135,7 @@ never below observed sales. The original rule comparison yielded **13.8% validat
 **Forecasts.** The original final-week four-week same-weekday mean achieved
 approximately **26.8% WAPE** on 81 uncensored product-days. Historical
 comparisons also evaluate fixed Random Forest and XGBoost specifications.
-Mean weekly WAPE over 17 origins changes with the evaluation target.
+The table gives archived mean weekly WAPE over 17 origins. A [second run](#which-results-repeated) tests how closely the models and allocation rules reproduce.
 
 | Evaluation target | Raw weekday | Recovered weekday | Random Forest | XGBoost |
 |---|---:|---:|---:|---:|
@@ -118,6 +165,25 @@ equality-constrained weekly LPs isolate allocation at common procurement.
 Reports include product fairness, inventory decay, terminal inventory and
 optimal-face sensitivity alongside aggregate proxy service.
 
+## Which results repeated?
+
+A full Linux run of the four notebooks reproduced 17 origins, 13 complete weeks and the inventory accounting checks for 109,200 product-day rows. It used Python 3.12.16, NumPy 2.3.5, pandas 2.2.3, SciPy 1.17.0, scikit-learn 1.8.0, XGBoost 3.5.0 (CPU) and DuckDB 2.0.1.
+
+| Quantity | Archive | Rerun |
+|---|---:|---:|
+| Additional purchases per week, native LP | +52.49 | +52.49 |
+| Proxy fill change, native LP | +9.41 pp | +9.41 pp |
+| Proxy fill change, equal weekly purchases | −1.550 pp | −1.507 pp |
+| Feasible budgets at 60%, 70%, 80% of capacity, weeks | 13, 10, 7 | 13, 10, 7 |
+| Standard LP fill changes for those budgets, pp | −1.09, −1.29, −1.71 | −1.15, −1.42, −1.57 |
+| LP minus myopic, Random Forest | −0.47 pp | −0.35 pp |
+| LP minus myopic, XGBoost | −0.20 pp | −0.25 pp |
+| XGBoost WAPE on proxy, uncensored days, all sales | 27.25%, 26.74%, 31.76% | 27.20%, 26.61%, 31.72% |
+
+Both runs put XGBoost first for WAPE on all three targets. The tree forecasts differed slightly. Even with identical weekday forecasts, different schedules can satisfy both LP objectives. The fixed-purchase difference stayed negative in the two runs of the original solver rule. Switching the rule to proportional timing changed the sign on the proxy. The comparison cannot isolate any one dependency as the cause of the numerical differences.
+
+After running the notebooks, compare your local results with the tables using `python3 -B notebooks/check_service.py --results data/processed/policy_evaluation`.
+
 ## Independent reproduction
 
 1. Download the original `train.parquet` and `eval.parquet` from
@@ -137,7 +203,7 @@ optimal-face sensitivity alongside aggregate proxy service.
    `notebooks/` directory as their working directory and the same environment.
 4. Inspect `data/processed/policy_evaluation/SCIENTIFIC_AUDIT.json` and
    the regenerated CSVs. The original plots come from the notebooks.
-5. For the additional schedule and masking checks, run `python3 -B notebooks/allocation_sensitivity.py` from the project root. The weekly chart compares the archived schedules with the additional selector. Exact two-stage schedules can differ across solver runs.
+5. For the additional schedule and masking checks, run `python3 -B notebooks/allocation_sensitivity.py --directions 200` from the project root. The weekly chart compares the archived schedules with the additional selector. Exact two-stage schedules can differ across solver runs.
 
 ## Original seven-day planning diagnostics
 

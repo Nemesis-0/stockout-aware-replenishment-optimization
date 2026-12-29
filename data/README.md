@@ -25,3 +25,15 @@ Run notebooks in numeric order, from their `notebooks/` working directory:
 The processed CSV files, notebook checkpoints, and complete raw Parquet are not tracked in Git. The supplementary timing analysis reads the same two raw files. Its optional `--actions` argument compares a previous run with a fresh solve.
 
 **Scientific boundary:** The study portfolio itself is selected using the full sample, including evaluation-series identifiers. Weekly recovered-demand references, forecasts, and capacity calibration are restricted to data available before their respective decision origins. This is retrospective within-cohort evaluation, not prospective selection of the entire study population.
+
+## Derived service contrasts
+
+[weekly_service.csv](weekly_service.csv) reports changes in forecast error and simulated service by week. I calculated these from Dingdong-Inc's [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each weekly contrast uses 25 products at Store 274. The [calculation](../notebooks/demand_path.py) fixes purchases, scores the schedules under four targets and aggregates across products and days. A fresh LP solve can return a different optimal schedule. The archived column uses the original actions.
+
+[demand_path.csv](demand_path.csv) contains the same contrasts averaged at 1,501 multipliers from 0 through 1.5. Only the WAPE comparison has both a 17-origin and a 13-origin column. The three service differences always use the same 13 complete weeks. Both files derive from the two input extracts and the archived schedules.
+
+The input SHA-256 digests for this run were
+
+- `train.parquet` · `e744c537ed16a8254c50f8456de7c5614866d4d8b6787e3cc3b67be02ea2f1e3`
+- `eval.parquet` · `370ca7f995d2a059744e1659eb681e60db694bec2f80a84252426afdd2b6d626`
+- Optional `base_equal_budget_actions.csv` · `d59625df82cee194b928c2e9884b81f5f0a73c0a21c059c9218eec0043c15d14`

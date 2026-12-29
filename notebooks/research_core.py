@@ -41,7 +41,7 @@ def fit_recovery_reference(df):
     Fits strictly on rows earlier than each decision origin.
     """
     ref = df.copy()
-    ref['weekday'] = ref['dt'].dt.dayofweek
+    ref['weekday'] = ref['dt'].dt.day_of_week
     unc = ref[ref.stock_hour6_22_cnt.eq(0)]
     hour_rows = []
     for r in unc.itertuples(index=False):
@@ -65,7 +65,7 @@ def recover(df, lookups):
     share,mean = lookups
     records=[]
     for r in df.itertuples(index=False):
-        pid=int(r.product_id); day=pd.Timestamp(r.dt); w=day.dayofweek
+        pid=int(r.product_id); day=pd.Timestamp(r.dt); w=day.day_of_week
         sale=np.asarray(r.hours_sale,dtype=float);stock=np.asarray(r.hours_stock_status,dtype=int)
         if len(sale)!=24 or len(stock)!=24: raise ValueError('Expected 24 hourly values')
         operating=sale[6:22]; masked=stock[6:22]!=0
@@ -91,11 +91,11 @@ def recover(df, lookups):
 
 
 def weekday_forecast(history, product_ids, dates, col):
-    h=history[['product_id','dt',col]].copy();h['weekday']=h.dt.dt.dayofweek
+    h=history[['product_id','dt',col]].copy();h['weekday']=h.dt.dt.day_of_week
     rows=[]
     for pid in product_ids:
         for dt in dates:
-            d=h[(h.product_id==pid)&(h.weekday==dt.dayofweek)&h.dt.lt(dt)].sort_values('dt')
+            d=h[(h.product_id==pid)&(h.weekday==dt.day_of_week)&h.dt.lt(dt)].sort_values('dt')
             if len(d)<4: raise ValueError(f'Not enough past same-weekday values for {pid} on {dt}')
             vals=d[col].to_numpy(float)
             rows.append((int(pid),pd.Timestamp(dt),float(vals[-4:].mean())))
@@ -113,7 +113,7 @@ def make_feature_frame(history, name='recovered_demand'):
         for k in (1,2,7,14):p[f'lag{k}']=v.shift(k)
         p['mean7']=v.shift(1).rolling(7,min_periods=3).mean()
         p['mean28']=v.shift(1).rolling(28,min_periods=7).mean()
-        p['weekday']=p.dt.dt.dayofweek
+        p['weekday']=p.dt.dt.day_of_week
         parts.append(p)
     return pd.concat(parts,ignore_index=True)
 
