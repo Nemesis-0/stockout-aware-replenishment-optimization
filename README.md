@@ -61,7 +61,7 @@ may nonetheless lead to different simulated results.
 
 ## When does the ranking change?
 
-At 30% of the reconstructed uplift, the recovered forecast had **1.04 points higher WAPE** across the same 13 weeks. Yet its proportional schedule filled **0.14 points more** of that demand, while the archived schedule filled **2.52 points less**. Both comparisons fix the weekly purchase total. The forecast error alone cannot tell us which schedule will serve more demand.
+At 30% of the reconstructed uplift, the recovered forecast had **1.04 points higher WAPE** across the same 13 weeks. Yet its proportional schedule filled **0.14 points more** of that demand, while the archived schedule filled **2.52 points less**. Both comparisons fix the weekly purchase total. Forecast error alone does not determine which schedule fills more demand.
 
 ![Changes in forecast error and fill rate as the evaluation target varies](figures/demand_path.svg)
 
@@ -102,7 +102,7 @@ The first command prints the demand path, including the 0.30 scenario, and repea
 
 ### Where could the unobserved demand fall?
 
-The [stress tests](notebooks/stress_checks.py) keep each week's extra demand fixed while moving it across product-days. I halve or double the relative weight on four groups, one at a time. The groups are stockouts longer than eight hours, stockouts longer than twelve hours, weekends and Monday through Wednesday. I renormalize within week and cap each increment at 1.5 times its original size before applying the scenario fraction.
+The [stress tests](notebooks/stress_checks.py) redistribute extra demand across products and days while keeping the weekly total fixed. Each test halves or doubles the relative weight of one of four groups. Two groups reflect stockout duration (over eight hours or over twelve hours). The other two cover weekends and Monday through Wednesday. Weekly rescaling caps each increment at 1.5 times its original size before the scenario fraction is applied.
 
 At full uplift the proportional contrast ranged from +0.525 to +0.641 points across the eight scenarios. With only 30% of the uplift, the range was +0.037 to +0.218. The lower end is close to zero. These scenarios bound neither the actual missing demand nor the service difference under other reconstruction errors.
 

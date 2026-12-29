@@ -28,7 +28,7 @@ The processed CSV files, notebook checkpoints, and complete raw Parquet are not 
 
 ## Derived service contrasts
 
-[weekly_service.csv](weekly_service.csv) reports changes in forecast error and simulated service by week. I calculated these from Dingdong-Inc's [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each weekly contrast uses 25 products at Store 274. The [calculation](../notebooks/demand_path.py) fixes purchases, scores the schedules under four targets and aggregates across products and days. A fresh LP solve can return a different optimal schedule. The archived column uses the original actions.
+[weekly_service.csv](weekly_service.csv) reports weekly changes in forecast error and simulated service calculated from Dingdong-Inc's [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each weekly contrast uses 25 products at Store 274. The [calculation](../notebooks/demand_path.py) fixes purchases, scores the schedules under four targets and aggregates across products and days. A fresh LP solve can return a different optimal schedule. The archived column uses the original actions.
 
 [demand_path.csv](demand_path.csv) contains the same contrasts averaged at 1,501 multipliers from 0 through 1.5. Only the WAPE comparison has both a 17-origin and a 13-origin column. The three service differences always use the same 13 complete weeks. Both files derive from the two input extracts and the archived schedules.
 
