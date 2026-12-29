@@ -22,6 +22,6 @@ Run notebooks in numeric order, from their `notebooks/` working directory:
 
 **Observed runtime:** In one recorded Mac run, all four notebooks completed in approximately **2 minutes** after dependencies and raw data were available. Data download and environment installation are excluded; runtime varies by hardware and software versions.
 
-The processed CSV files, notebook checkpoints, and complete raw Parquet are not tracked in Git. No experiment depends on a separate research release, archived results ZIP, or manually supplied intermediate output.
+The processed CSV files, notebook checkpoints, and complete raw Parquet are not tracked in Git. The supplementary timing analysis reads the same two raw files. Its optional `--actions` argument compares a previous run with a fresh solve.
 
 **Scientific boundary:** The study portfolio itself is selected using the full sample, including evaluation-series identifiers. Weekly recovered-demand references, forecasts, and capacity calibration are restricted to data available before their respective decision origins. This is retrospective within-cohort evaluation, not prospective selection of the entire study population.

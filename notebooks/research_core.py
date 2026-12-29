@@ -19,9 +19,7 @@ BASE_CAPACITY = 56.867736
 
 BASE_ALPHA = 0.8
 
-FULL_ORIGINS = [pd.Timestamp('2025-04-21') + pd.Timedelta(days=7*i) for i in range(4)] + [pd.Timestamp('2025-07-14')]
-
-ALL_ORIGINS = [pd.Timestamp('2025-03-24') + pd.Timedelta(days=7*i) for i in range(8)] + [pd.Timestamp('2025-07-14')]
+# The final 13 of the 17 forecast origins have complete policy weeks.
 
 FIRST=pd.Timestamp('2025-03-24')
 FORECAST_ORIGINS=[FIRST+pd.Timedelta(days=7*i) for i in range(17)]

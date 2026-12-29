@@ -350,7 +350,7 @@ $$\sum_{i,t}x_{it}=B.$$
 
 The common budget $B$ depends only on pre-origin forecasts and capacity. The baseline matched comparison uses the minimum of the two forecast totals and seven times daily capacity. A supplementary grid sets $B$ to 60%, 70%, 80%, 90%, and 100% of the modeled seven-day capacity, fixing the total **as an equality** in both LPs.
 
-When $B$ exceeds the total demand forecast by either model, the equality forces replenishment beyond forecast needs. Such rows are retained and marked as non-eligible for an at-or-below-forecast *allocation* interpretation. Do not describe a crossover at those high budgets as evidence of general allocation efficiency.
+When $B$ exceeds the total demand forecast by either model, the equality forces replenishment beyond forecast needs. Such rows are retained and marked as non-eligible for an at-or-below-forecast *allocation* interpretation. A sign change at these budgets confounds allocation with the forced overpurchase.
 
 ### Degenerate optima and policy identification
 
@@ -359,3 +359,51 @@ The Stage 2 service/fairness optimum need not select a unique procurement plan. 
 ### Limitations and provenance
 
 All additional policy comparisons are exploratory and post-hoc. In particular, the original July evaluation week had already been inspected before the added policies and models were considered. Historical product-weeks should not be counted as independent product-day randomized trials. The underlying data do not provide actual counterfactual customer demand, purchase orders, inventory, or economic costs; comparisons are normalized simulated service and inventory outcomes, not demonstrated retailer savings.
+
+## Timing among equally good plans
+
+For each complete week, let $B$ be the minimum of the two forecast totals and seven times daily capacity. Each model first maximizes total service and then the minimum product fill rate subject to that service level. The third step keeps both optima and minimizes
+
+$$
+\sum_{i,t}\left|x_{it} - B \frac{d_{it}}{\sum_{j,s}d_{js}}\right|.
+$$
+
+Here $d$ is the model's own seven-day forecast and $x$ is its purchase schedule. Nonnegative deviations bound each signed difference in both directions. No realized demand enters the program. Daily capacity and 80% retention are unchanged. The additional criterion can itself have ties and was chosen after the original study. It differs from the earlier just-in-time sensitivity.
+
+| Mean weekly difference, reconstructed minus raw (pp) | Archived two-stage | Re-solved two-stage | Proportional tie-break |
+|---|---:|---:|---:|
+| Recorded sales | −3.13 | −3.02 | −0.36 |
+| Reconstructed proxy | −1.55 | −1.51 | +0.59 |
+| Proxy with 1.5× uplift | −1.13 | −1.09 | +0.64 |
+| Worst product, proxy | +4.66 | +4.66 | +5.09 |
+
+Six of the 26 two-stage purchase schedules changed by more than 0.000001 in at least one cell between archive and rerun. The same forecasts and budgets pass the checks on flow, capacity and both planning objectives. A different allocation can produce a different replay even when the optimization has succeeded. The original two-stage solution was negative in all 13 weeks on the proxy. The proportional solution was positive in 10.
+
+**How unusual is the reversal?** Run with `--directions 200` to minimize random linear purchase costs after fixing both original objectives. For each week a direction assigns the same independent standard-normal costs to both models. The 200 means across 13 weeks ranged from −1.994 to −1.166 pp, with a median of −1.546 and no positive means. Random directions favor exposed vertices. They do not sample all feasible optima uniformly. The proportional result provides a counterexample to invariance, not evidence that most schedules favor reconstruction.
+
+The following common-budget comparisons use the fresh solve. Eligible weeks are those where the required purchase fits both forecasts. Entries are mean weekly proxy fill differences in percentage points. The earlier chart uses the archived two-stage and just-in-time solutions.
+
+| Budget | Eligible | Two-stage, all | Two-stage, eligible | Proportional, all | Proportional, eligible |
+|---|---:|---:|---:|---:|---:|
+| 60% | 13 | −1.15 | −1.15 | +0.20 | +0.20 |
+| 70% | 10 | −0.51 | −1.42 | +0.44 | +0.30 |
+| 80% | 7 | +1.46 | −1.57 | +0.76 | +0.33 |
+| 90% | 0 | +4.40 | — | +1.19 | — |
+| 100% | 0 | +7.76 | — | +0.80 | — |
+
+## The switch after twelve masked hours
+
+Across 17 origins the [supplement](../notebooks/allocation_sensitivity.py) takes 1,564 complete product-days, masks 12 and 13 consecutive operating hours from the same four start times, and evaluates both estimators on each mask. High-volume days reach the product's pre-origin upper quartile of complete-day operating sales. The table pools absolute error and divides by total complete sales in each stratum.
+
+| Group | Hours hidden | Hourly shares | Historical mean |
+|---|---:|---:|---:|
+| High volume | 12 | 54.13% | 35.92% |
+| High volume | 13 | 63.08% | 35.93% |
+| Remaining | 12 | 62.20% | 32.61% |
+| Remaining | 13 | 72.38% | 32.61% |
+
+For high-volume days, signed error divided by sales switches from +7.35% with the 12-hour share rule to −35.93% with the 13-hour mean rule. Even at 12 hours the mean rule gives −35.91%. The comparison holds the mask fixed as well as varying duration. Repeated masks are dependent. These deliberately long masks stress the boundary and do not reproduce the original validation mix or the mechanism causing real stockouts.
+
+Weighting complete days by the historical stockout frequency for their product and weekday changes the high-volume 12-hour share WAPE to 55.85% and the 13-hour mean WAPE to 37.30%. The weights use only pre-origin days. This cannot reproduce demand-dependent missingness within those strata.
+
+The rerun used NumPy 2.3.5, pandas 2.2.3 and SciPy 1.17.0. From the project root use `python3 -B notebooks/allocation_sensitivity.py`. If a prior `base_equal_budget_actions.csv` is available, supply its path with `--actions` to verify and replay its saved purchases. The public repository omits large derived tables.
