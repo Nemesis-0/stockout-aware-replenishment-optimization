@@ -7,6 +7,9 @@ The dataset is published by **Dingdong-Inc** under **CC BY 4.0**; see its [datas
 
 ```text
 data/
+├── forecast_scores.csv
+├── demand_path.csv
+├── weekly_service.csv
 ├── raw/
 │   ├── train.parquet
 │   └── eval.parquet
@@ -25,6 +28,12 @@ Run notebooks in numeric order, from their `notebooks/` working directory:
 The processed CSV files, notebook checkpoints, and complete raw Parquet are not tracked in Git. The supplementary timing analysis reads the same two raw files. Its optional `--actions` argument compares a previous run with a fresh solve.
 
 **Scientific boundary:** The study portfolio itself is selected using the full sample, including evaluation-series identifiers. Weekly recovered-demand references, forecasts, and capacity calibration are restricted to data available before their respective decision origins. This is retrospective within-cohort evaluation, not prospective selection of the entire study population.
+
+## Archived forecast errors
+
+[forecast_scores.csv](forecast_scores.csv) retains the forecast origin, method, evaluation target and weekly WAPE from the original 17-origin evaluation. Each row summarizes a week across products. WAPE is stored as a fraction. The [check](../notebooks/check_service.py) reports the arithmetic mean across weeks as a percentage. A new run writes a separate score table under `processed/policy_evaluation/`.
+
+These weekly errors were calculated from Dingdong-Inc's [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The archived table includes neither individual sales nor forecasts by product.
 
 ## Derived service contrasts
 

@@ -1,10 +1,10 @@
 # Stockout-Aware Replenishment Optimization
 
-**When does correcting stockout-censored sales actually improve replenishment decisions?**
+**When does correcting for stockouts improve replenishment decisions?**
 
-A better forecast can lead to a worse replenishment plan. In a 13-week simulation at one store, reconstructing demand improved forecasting accuracy against a reconstructed proxy. The plans also bought 52.49 more normalized units per week and filled 9.41 percentage points more of that proxy.
+A seven-day linear program (LP) generated one replenishment plan from sales forecasts and another from forecasts of reconstructed demand. The comparison covers 25 products at Store 274 in [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT). Over 13 complete weeks, the second plan bought 52.49 more normalized units per week on average. Its simulated fill rate on the reconstructed demand proxy was 9.41 percentage points higher.
 
-**At equal weekly purchases, the ranking depended on how the solver broke ties.** In the archived schedules, the reconstructed-input plan filled 1.55 percentage points less demand than the sales-input plan. Choosing the closest forecast-proportional schedule instead gave it a 0.59-point advantage. For each forecast, both schedules achieved the same planned service and minimum product fill. Actual lost sales remain unknown.
+What happened when both plans had to buy the same amount each week? The difference in simulated fill rates (reconstructed minus sales) changed from **−1.55 percentage points** under the archived schedules to **+0.59 points** under a rule favoring schedules proportional to the forecasts. For each forecast, the two schedules achieved the same planned service and minimum product fill. The proportional rule was tested after the original analysis. Actual unmet demand was unobserved.
 
 [Check the weekly averages](#check-the-weekly-averages) · [Test the tie-breaking rule](#does-the-product-order-change-the-decision)
 
@@ -12,33 +12,20 @@ A better forecast can lead to a worse replenishment plan. In a 13-week simulatio
 
 [How the schedules were compared](docs/model_specification.md#timing-among-equally-good-plans) · [Run the sensitivity analysis](notebooks/allocation_sensitivity.py)
 
-This study connects demand reconstruction, time-ordered prediction, a seven-day
-linear program, and retrospective policy evaluation on the public
-[FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT)
-dataset. It studies a fixed portfolio of 25 products at Store 274, comparing
-predictions made from observed sales with predictions made from reconstructed
-demand. The study asks when improvements in input information lead to
-meaningfully better resource-allocation decisions.
-
 ## Main findings
 
-The primary retrospective scenario uses daily capacity calibrated to a
-pre-origin 60th percentile and 80% usable inventory carryover. Values below
-are **mean weekly percentage-point changes in simulated service on a
-reconstructed-demand proxy**, not measured retailer improvements.
+The primary scenario sets daily capacity at the 60th percentile of earlier demand totals and carries over 80% of remaining inventory. The fill rate advantage of 9.41 percentage points (pp) reversed to a 1.55 pp deficit when the archived schedules used equal purchases. Both comparisons use simulated fill on the reconstructed demand proxy. Actual changes in store service or profit were unobserved.
 
 | Comparison | Recovered − raw | Interpretation |
 |---|---:|---|
-| Forecast-dependent replenishment, 13 weeks | **+9.41 pp** | Recovered-input LP purchases approximately 52.49 more normalized planning units per week on average; the gain is **not** isolated allocation value |
-| Equal total weekly procurement, 13 weeks (reported LP solutions) | **−1.55 pp** | Recovered-input LP has lower aggregate proxy service at the shared purchase total; worst-product fill improves by approximately 4.66 pp |
+| Forecast-dependent purchases, 13 weeks | **+9.41 pp** | The plan based on reconstructed demand bought 52.49 more units per week. This comparison combines purchasing volume with allocation. |
+| Equal weekly purchases, 13 weeks (archived) | **−1.55 pp** | Overall fill fell while the fill rate for the worst-served product rose by 4.66 pp. |
 
 The chart below preserves the original two-stage comparison. In the additional check, minimizing absolute distance from forecast-proportional purchases raised the worst-product difference to +5.09 pp. The aggregate result was positive in 10 of 13 weeks on the proxy and negative on average against recorded sales. This exploratory rule was chosen after the original analysis.
 
 ![Forecast-dependent versus equal-procurement policy comparisons](figures/policy_information_value.png)
 
-Under fixed, **forecast-feasible** common budgets, the archived
-sensitivity analysis excludes weeks where a purchase equality would
-force either model to buy more than its own forecast total:
+The budget comparison includes a week only if each plan can buy the specified amount without exceeding its own forecast total. Both archived allocation rules favored the sales forecast at each feasible budget. No week met the condition at 90% or 100% of capacity.
 
 | Common purchases as share of seven-day capacity | Eligible weeks | Standard LP allocation | Alternative equally optimal allocation |
 |---|---:|---:|---:|
@@ -61,7 +48,7 @@ may nonetheless lead to different simulated results.
 
 ## When does the ranking change?
 
-At 30% of the reconstructed uplift, the recovered forecast had **1.04 points higher WAPE** across the same 13 weeks. Yet its proportional schedule filled **0.14 points more** of that demand, while the archived schedule filled **2.52 points less**. Both comparisons fix the weekly purchase total. Forecast error alone does not determine which schedule fills more demand.
+At 30% of the reconstructed uplift, the recovered forecast had **1.04 points higher weighted absolute percentage error (WAPE)** across the same 13 weeks. Yet its proportional schedule filled **0.14 points more** of that demand, while the archived schedule filled **2.52 points less**. Both comparisons fix the weekly purchase total. Forecast error alone does not determine which schedule fills more demand.
 
 ![Changes in forecast error and fill rate as the evaluation target varies](figures/demand_path.svg)
 
@@ -71,7 +58,11 @@ The horizontal axis varies only the assumed demand used to score the plans. Zero
 
 Run `python3 -B notebooks/check_service.py` from the repository root. The [52 summary rows](data/weekly_service.csv) cover 13 weeks under four assumptions about demand. They contain no individual transactions. The script needs only the Python standard library. It checks the weekly means, counts wins and drops each week in turn.
 
+The same command reads the [204 archived forecast scores](data/forecast_scores.csv), checks all 17 forecast origins for each method and target, and identifies the lowest mean error in each row of the forecast table. Run `python3 -B notebooks/test_check_service.py` to exercise the checks on synthetic scores.
+
 To redraw both SVG figures, run `python3 -B notebooks/service_figures.py`. It checks the four weekly means against the [1,501-point demand path](data/demand_path.csv) and replaces only `figures/allocation_timing.svg` and `figures/demand_path.svg`.
+
+At full reconstruction, the archived and newly solved two-stage schedules favored the sales forecast. Proportional timing favored the reconstructed forecast.
 
 | Fraction of the reconstructed increment | WAPE gain | Archived schedule | New two-stage solve | Proportional timing |
 |---|---:|---:|---:|---:|
@@ -112,6 +103,8 @@ Run `python3 -B notebooks/stress_checks.py` after [setting up the data](data/REA
 
 ## Research workflow
 
+Run the notebooks in order. The final evaluation uses the cohort from Notebook 01 and checks its reference forecast against the output of Notebook 02.
+
 | Notebook | Question and output |
 |---|---|
 | [01 — Dataset Audit](notebooks/01_dataset_audit.ipynb) | Inspect the original Parquet files; reconstruct the fixed cohort in `data/processed/study_portfolio.csv` |
@@ -135,13 +128,17 @@ never below observed sales. The original rule comparison yielded **13.8% validat
 **Forecasts.** The original final-week four-week same-weekday mean achieved
 approximately **26.8% WAPE** on 81 uncensored product-days. Historical
 comparisons also evaluate fixed Random Forest and XGBoost specifications.
-The table gives archived mean weekly WAPE over 17 origins. A [second run](#which-results-repeated) tests how closely the models and allocation rules reproduce.
+For each of 17 forecast origins, WAPE divides the sum of absolute errors by the sum of target values for that week. The table averages those 17 ratios with equal weight. Only 13 weeks have the full portfolio needed for the decision comparison.
+
+XGBoost had the lowest mean error on the reconstructed proxy and on uncensored days. The baseline using recorded sales on the same weekday over the previous four weeks had the lowest error on all recorded sales. A [second run](#which-results-repeated) tests how closely the models and allocation rules reproduce.
 
 | Evaluation target | Raw weekday | Recovered weekday | Random Forest | XGBoost |
 |---|---:|---:|---:|---:|
 | Reconstructed proxy | 33.23% | 29.97% | 27.58% | 27.25% |
 | Recorded sales on uncensored days | 27.72% | 28.97% | 27.38% | 26.74% |
 | All recorded sales | 30.10% | 33.62% | 32.43% | 31.76% |
+
+[Notebook 02](notebooks/02_demand_analysis.ipynb) instead pools 1,372 predictions across eight validation folds before dividing by the total reconstructed demand. Its saved Random Forest WAPE is 29.42%. A separate refit gave 29.44%. The 17-origin comparison above uses [Notebook 04](notebooks/04_policy_evaluation.ipynb).
 
 Recovery helps the weekday baseline against a proxy built with the same rule. The comparison reverses on uncensored days, a selected subset. Neither comparison identifies demand during stockouts. The tree-model comparisons are retrospective.
 
@@ -180,9 +177,11 @@ A full Linux run of the four notebooks reproduced 17 origins, 13 complete weeks 
 | LP minus myopic, XGBoost | −0.20 pp | −0.25 pp |
 | XGBoost WAPE on proxy, uncensored days, all sales | 27.25%, 26.74%, 31.76% | 27.20%, 26.61%, 31.72% |
 
-Both runs put XGBoost first for WAPE on all three targets. The tree forecasts differed slightly. Even with identical weekday forecasts, different schedules can satisfy both LP objectives. The fixed-purchase difference stayed negative in the two runs of the original solver rule. Switching the rule to proportional timing changed the sign on the proxy. The comparison cannot isolate any one dependency as the cause of the numerical differences.
+In both runs, XGBoost had the lowest mean weekly WAPE for the reconstructed demand proxy and for sales on uncensored days. Across all recorded sales, the four-week same-weekday average of recorded sales had the lowest WAPE (30.10% in both runs).
 
-After running the notebooks, compare your local results with the tables using `python3 -B notebooks/check_service.py --results data/processed/policy_evaluation`.
+The tree forecasts differed slightly. Even with identical weekday forecasts, different schedules can satisfy both LP objectives. The fixed-purchase difference stayed negative in the two runs of the original solver rule. Switching the rule to proportional timing changed the sign on the proxy. The comparison cannot isolate any one dependency as the cause of the numerical differences.
+
+After running the notebooks, compare the new results with the tables using `python3 -B notebooks/check_service.py --results data/processed/policy_evaluation`. The check reports the new ranking separately so that a fresh fit can produce a different order.
 
 ## Independent reproduction
 

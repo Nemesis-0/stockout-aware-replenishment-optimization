@@ -835,6 +835,16 @@ def run_budget_grid(ids,cache,results):
 def run_full_evaluation(root,results_path=None):
     """End-to-end research evaluation from raw Parquet and current notebook outputs."""
     root=Path(root).resolve()
+    required = {
+        "raw/train.parquet": "download the training extract",
+        "raw/eval.parquet": "download the evaluation extract",
+        "processed/study_portfolio.csv": "run Notebook 01",
+        "processed/demand_forecast.csv": "run Notebook 02",
+    }
+    missing = [f"data/{path} ({step})" for path, step in required.items()
+               if not (root / "data" / path).is_file()]
+    if missing:
+        raise FileNotFoundError("Missing study inputs: " + ", ".join(missing))
     results=Path(results_path) if results_path else root/'data'/'processed'/'policy_evaluation'
     if results.exists() and any(results.iterdir()):
         raise FileExistsError('Refusing to overwrite an existing research result directory: '+str(results))

@@ -10,6 +10,59 @@ TABLE = Path(__file__).resolve().parents[1] / "data" / "weekly_service.csv"
 FIELDS = ("wape_gain", "two_stage", "proportional", "archived")
 
 
+METHODS = ("raw_weekday4", "recovered_weekday4", "recovered_rf", "recovered_xgb")
+TARGETS = ("proxy", "uncensored_only_observed_sales", "observed_sales")
+LABELS = ("Reconstructed proxy", "Recorded sales on uncensored days", "All recorded sales")
+
+
+def forecast_summary(rows):
+    """Weight the 17 weekly WAPEs equally within each method and target."""
+    origins = {(date(2025, 3, 24) + timedelta(weeks=i)).isoformat() for i in range(17)}
+    groups = {(m, t): {} for m in METHODS for t in TARGETS}
+    for i, row in enumerate(rows, 2):
+        key = row.get("method"), row.get("target")
+        day = row.get("origin")
+        if key not in groups or day not in origins or day in groups[key]:
+            raise ValueError(f"Unexpected or duplicate forecast key at row {i}")
+        try:
+            value = float(row["wape"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Missing or invalid WAPE at row {i}") from exc
+        if not isfinite(value) or value < 0:
+            raise ValueError(f"Expected a finite, nonnegative WAPE at row {i}")
+        groups[key][day] = value
+    if any(set(series) != origins for series in groups.values()):
+        raise ValueError("Expected 17 origins per method and target")
+    return {key: 100 * mean(series.values()) for key, series in groups.items()}
+
+
+def best_methods(scores, target):
+    best = min(scores[m, target] for m in METHODS)
+    return tuple(m for m in METHODS if scores[m, target] == best)
+
+
+def show_ranking(scores, source):
+    for label, target in zip(LABELS, TARGETS):
+        best = best_methods(scores, target)
+        print(source, label, ", ".join(best), f"{scores[best[0], target]:.4f}%")
+
+
+def check_archive():
+    with TABLE.with_name("forecast_scores.csv").open(encoding="utf-8-sig", newline="") as f:
+        scores = forecast_summary(csv.DictReader(f))
+    lines = (TABLE.parents[1] / "README.md").read_text(encoding="utf-8").splitlines()
+    header = "| Evaluation target | Raw weekday | Recovered weekday | Random Forest | XGBoost |"
+    index = lines.index(header) + 2
+    winners = ("recovered_xgb", "recovered_xgb", "raw_weekday4")
+    for i, (label, target, winner) in enumerate(zip(LABELS, TARGETS, winners)):
+        expected = [label] + [f"{scores[m, target]:.2f}%" for m in METHODS]
+        if lines[index+i] != "| " + " | ".join(expected) + " |":
+            raise ValueError("Review the archived WAPE table for " + label)
+        if best_methods(scores, target) != (winner,):
+            raise ValueError("Review the archived ranking for " + label)
+    show_ranking(scores, "Archive")
+
+
 def run(path=TABLE):
     with path.open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
@@ -54,14 +107,15 @@ def summarize_run(folder):
             raise ValueError("Forecast dates differ from study")
         return mean(values)
 
-    forecasts = read("forecast_scores")
+    summary = forecast_summary(read("forecast_scores"))
+    show_ranking(summary, "New run")
     contrasts = read("paired_contrasts")
     equal = read("equal_budget_contrasts")
     base = dict(scenario="q60_a80", outcome_type="recovered_demand_proxy")
     print("Method | proxy, uncensored, sales WAPE (%) | LP minus myopic (pp)")
-    for model in ["raw_weekday4", "recovered_weekday4", "recovered_rf", "recovered_xgb"]:
-        scores = [100 * series(forecasts, "wape", 17, method=model, target=t)
-                  for t in ["proxy", "uncensored_only_observed_sales", "observed_sales"]]
+    for model in METHODS:
+        scores = [summary[model, t] for t in TARGETS]
+
         gap = series(contrasts, "delta_fill_pp", 13, **base, contrast="lp_fair_minus_myopic", model=model)
         print(model, *(f"{v:.4f}" for v in scores), f"{gap:+.4f}")
     print("Forecast-dependent procurement, service difference (pp)",
@@ -80,6 +134,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--results", type=Path, help="Optional regenerated policy_evaluation directory")
     args = parser.parse_args()
+    check_archive()
     run()
     if args.results:
         summarize_run(args.results)
