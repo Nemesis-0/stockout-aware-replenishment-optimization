@@ -4,15 +4,29 @@
 
 A seven-day linear program (LP) generated one replenishment plan from sales forecasts and another from forecasts of reconstructed demand. The comparison covers 25 products at Store 274 in [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT). Over 13 complete weeks, the second plan bought 52.49 more normalized units per week on average. Its simulated fill rate on the reconstructed demand proxy was 9.41 percentage points higher.
 
-What happened when both plans had to buy the same amount each week? The difference in simulated fill rates (reconstructed minus sales) changed from **−1.55 percentage points** under the archived schedules to **+0.59 points** under a rule favoring schedules proportional to the forecasts. For each forecast, the two schedules achieved the same planned service and minimum product fill. The proportional rule was tested after the original analysis. Actual unmet demand was unobserved.
+When the two plans bought the same amount each week, the reconstructed plan’s simulated fill rate was **1.55 percentage points lower** under the original schedules. An alternative rule for choosing among equally optimal schedules put it **0.59 points higher**. Both comparisons use the same reconstructed demand proxy. Actual unmet demand was unobserved.
 
 [Weekly comparisons](#weekly-comparisons) · [How the schedules were compared](docs/model_specification.md#timing-among-equally-good-plans)
 
 ![Weekly proxy fill-rate contrasts for the archived and proportional schedules](figures/allocation_timing.svg)
 
+## Why did the ranking reverse?
+
+The weekly budget matched the sales forecast total in all 13 weeks. The reconstructed forecasts were higher, so some demand had to go unfilled in the plan. Maximizing total service and then the minimum fill rate across products still left a choice of delivery days.
+
+The alternative rule, tested after the original analysis, chose a schedule as close as possible to ordering in proportion to forecast demand. For the reconstructed plan it preserved each product’s weekly quantity but shifted deliveries across days in every week. A late delivery cannot fill an earlier missed sale, and only 80% of surplus stock carries over to the next day.
+
+| Forecast used for planning | Archived timing | Proportional timing | Change in mean simulated fill |
+|---|---:|---:|---:|
+| Recorded sales | 74.880% | 74.864% | −0.016 pp |
+| Reconstructed demand | 73.330% | 75.452% | +2.122 pp |
+| Reconstructed minus sales | −1.550 pp | +0.588 pp | +2.138 pp |
+
+Each week has equal weight. The sales schedules coincided in the first nine weeks. In the last four, peak daily sales forecasts exceeded capacity and the two schedules differed. Shifting deliveries in the reconstructed plan accounted for almost the entire change in the gap.
+
 ## Main findings
 
-The primary scenario sets daily capacity at the 60th percentile of earlier demand totals and carries over 80% of remaining inventory. The fill rate advantage of 9.41 percentage points (pp) reversed to a 1.55 pp deficit when the archived schedules used equal purchases. Both comparisons use simulated fill on the reconstructed demand proxy. Actual changes in store service or profit were unobserved.
+Daily capacity was set to the 60th percentile of earlier demand totals. The service comparisons below use simulated fill on the reconstructed proxy. Store-level changes in service or profit were unobserved.
 
 | Comparison | Recovered − raw | Interpretation |
 |---|---:|---|
@@ -69,6 +83,8 @@ Across 200 random linear tie-breaks, the full-proxy contrast ranged from −1.99
 
 ### Reproducing the tables and figures
 
+To reproduce the reversal, place the two public Parquet files in `data/raw/` and run `python3 -B notebooks/replay_timing.py`. It rebuilds the forecasts and targets, checks each saved schedule against both planning objectives and scores all 13 weeks. The compact schedules preserve the choices made in the original solves even if a new solve breaks ties differently.
+
 Run `python3 -B notebooks/check_service.py` from the repository root. The script uses the Python standard library to check weekly means, count wins and omit each week in turn. The [52 weekly comparisons](data/weekly_service.csv) cover four demand scenarios and contain no individual transactions.
 
 The same command checks the [204 archived forecast scores](data/forecast_scores.csv) for all 17 origins and ranks the four methods separately for each evaluation target. Run `python3 -B notebooks/test_check_service.py` to test the checks on synthetic scores.
@@ -91,7 +107,7 @@ With both source files in `data/raw/`, run these commands from the project root.
     python3 -B notebooks/demand_path.py --orders 25
     python3 -B notebooks/allocation_sensitivity.py --directions 200
 
-The first command prints the demand path, including the 0.30 scenario, and repeats the allocation comparison with seed 452. The second uses random linear objectives. Both start from the public inputs. To replay the exact historical schedules, either command also accepts `--actions PATH` to a locally saved `base_equal_budget_actions.csv`. The archive is optional and is absent from this checkout.
+The first command prints the demand path, including the 0.30 scenario, and repeats the allocation comparison with seed 452. The second uses random linear objectives. Both solve the LP again. Their optional `--actions PATH` argument accepts a full `base_equal_budget_actions.csv` from a local run. The compact replay above needs no such file.
 
 ### Where could the unobserved demand fall?
 
@@ -101,7 +117,10 @@ At full uplift the proportional contrast ranged from +0.525 to +0.641 points acr
 
 **Cohort selection.** The [selection criteria](docs/dataset_notes.md) use the full sample. Holding the store fixed and applying those criteria before March 24, 2025 gave 27 products. Over the 13 policy weeks, 468 product-days were missing and no week was complete. Rebuilding forecasts, capacity and budgets for the 21 products shared with the original cohort gave −1.426 points for the two-stage rule and +0.670 for proportional timing. The overlap still depends on later availability. Missing days were never set to zero.
 
-Run `python3 -B notebooks/stress_checks.py`. Use `python3 -B notebooks/demand_path.py --weekly --grid` for weekly summaries and the full grid from a new solve. The historical column requires the optional schedule file.
+Run `python3 -B notebooks/stress_checks.py`. Use `python3 -B notebooks/demand_path.py --weekly --grid` for weekly summaries and the full grid from a new solve. For the archived and proportional columns, `python3 -B notebooks/replay_timing.py` checks the entire grid against the saved schedules.
+
+<details>
+<summary>Notebook workflow, forecast comparisons and planning benchmark</summary>
 
 ## Research workflow
 
@@ -144,8 +163,8 @@ maximizes the minimum weekly product-level fill ratio while holding optimal
 total service fixed. Its original fixed-week scenario has 408.6563 forecast
 units, serves 393.6844 (96.34%), and leaves 14.9719 model-implied unmet
 units. A proportional same-day (myopic) benchmark serves 387.4029 and
-leaves 21.2534 unmet units. **The LP reduces unmet forecast demand by
-29.6% relative to the myopic benchmark**, where the denominator is the
+leaves 21.2534 unmet units. The LP reduces unmet forecast demand by
+29.6% relative to the myopic benchmark, where the denominator is the
 myopic unmet demand (21.2534). This is an *in-model comparison on the
 forecast used by the optimizer*, not observed operational uplift.
 
@@ -158,6 +177,11 @@ and carryover assumptions. Native forecasts may imply different purchases;
 equality-constrained weekly LPs isolate allocation at common procurement.
 Reports include product fairness, inventory decay, terminal inventory and
 optimal-face sensitivity alongside aggregate proxy service.
+
+</details>
+
+<details>
+<summary>Replication results, environment and seven-day diagnostics</summary>
 
 ## Which results repeated?
 
@@ -205,6 +229,8 @@ outcomes from the 13-week decision replay.
 ![Original modeled daily inventory carryover](figures/inventory_carryover.png)
 
 ![Marginal forecast-service value of daily capacity](figures/capacity_shadow_values.png)
+
+</details>
 
 ## Interpretation and limitations
 

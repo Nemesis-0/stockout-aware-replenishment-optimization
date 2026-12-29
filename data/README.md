@@ -1,6 +1,6 @@
 # Data Setup
 
-Download `train.parquet` and `eval.parquet` from Dingdong-Inc’s [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT). The dataset is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The three public CSV files below summarize calculations from these inputs.
+Download `train.parquet` and `eval.parquet` from Dingdong-Inc’s [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT). The dataset is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The four public CSV files below summarize calculations from these inputs.
 
 The [dataset's data directory](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT/tree/main/data) lists approximately **315 MB** for `train.parquet` and **2.01 MB** for `eval.parquet` (about **317 MB** total).
 
@@ -9,6 +9,7 @@ data/
 ├── forecast_scores.csv
 ├── demand_path.csv
 ├── weekly_service.csv
+├── schedule_timing.csv
 ├── raw/
 │   ├── train.parquet
 │   └── eval.parquet
@@ -33,6 +34,12 @@ The processed CSV files, notebook checkpoints, and complete raw Parquet are not 
 [forecast_scores.csv](forecast_scores.csv) retains the forecast origin, method, evaluation target and weekly WAPE from the original 17-origin evaluation. Each row summarizes a week across products. WAPE is stored as a fraction. The script `notebooks/check_service.py` reports the arithmetic mean across weeks as a percentage. A new run writes a separate score table under `processed/policy_evaluation/`.
 
 The archived table includes neither individual sales nor forecasts by product.
+
+## Replaying the original timing comparison
+
+`schedule_timing.csv` stores normalized order quantities derived from FreshRetailNet-LT, one row per week, forecast and product (13 × 2 × 25). Rank is the one-based position in the cohort sorted by product ID. Columns 1 through 7 for each rule start on the date in `week`. The archived columns retain the order quantities from the original equal-purchase solution. The proportional columns retain the subsequent timing comparison. The file contains no transactions or observed sales.
+
+Run `python3 -B notebooks/replay_timing.py` from the repository root with the two Parquet files in `data/raw/`. The script derives forecasts, capacities and evaluation targets from the inputs and compares both stored schedules with the planning optima. It checks all 52 weekly contrasts and both service curves across 1,501 demand scenarios. The fresh two-stage solution can differ from the original. The optional full action export below is only for comparing other runs in `demand_path.py` and `allocation_sensitivity.py`.
 
 ## Derived service contrasts
 
