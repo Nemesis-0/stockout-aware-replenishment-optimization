@@ -38,11 +38,7 @@ $$ d_{it} \ge 0 $$
 
 denote the forecast demand for product $i$ on day $t$.
 
-These demand values are generated in `02_demand_analysis.ipynb` using the
-four-week weekday-mean forecasting rule selected through leakage-free
-rolling-origin validation. The forecasting rule was fixed before evaluation
-on the final July 14–20 holdout period. The forecast is based on
-stockout-aware recovered demand rather than raw observed sales alone.
+Notebook 02 averages the four most recent available observations of reconstructed demand for product $i$ on the same day of the week as $t$. The history ends before the forecast week. A missing date extends the lookback. Rolling validation selected this rule before the July 14–20, 2025 holdout.
 
 Demand is treated as deterministic within each optimization scenario.
 
@@ -326,7 +322,9 @@ The original seven-day LP is the common optimizer for the full study. The retros
 
 ### Information available at each origin
 
-The demand-recovery reference is fitted on dates strictly before the decision origin. Four-week weekday means, Random Forest, and XGBoost use earlier reconstructed observations. A separate raw-sales weekday mean provides the no-recovery comparator. The capacity for each historical origin is the selected quantile of daily reconstructed-demand totals from **earlier** complete-portfolio days. The product cohort was selected retrospectively over the full source sample.
+Each week, the recovery rule, Random Forest and XGBoost use only data recorded before the forecast origin. The two weekday means use the same four observation dates for a given product and weekday. One averages sales and the other averages reconstructed demand. The daily capacity limit is a quantile of reconstructed demand totals on earlier days with all 25 products present. Product selection used the full sample.
+
+**Gaps in the weekday history.** The label `4-Week Weekday Mean` refers to four observations for the same weekday. For example, the April 25 forecast for product 199 used the four Fridays from January 10 through January 31, 2025. A gap affected 28 of the 2,275 product-days in the 13 complete weeks, all for this product in the four weeks starting April 21 through May 12.
 
 ### Inventory simulation and outcomes
 
@@ -393,7 +391,7 @@ The following common-budget comparisons use the fresh solve. Eligible weeks are 
 
 ## Varying the demand used for evaluation
 
-For recorded sales $s$ and reconstructed demand $r$, use $y(a)=s+a(r-s)$, with a common multiplier from 0 to 1.5 in steps of 0.001. This post-hoc analysis holds fixed the two four-week weekday forecasts, daily capacity, common weekly purchase quantity, 80% retention and the purchase schedules. Only the outcome used in the replay varies.
+For recorded sales $s$ and reconstructed demand $r$, use $y(a)=s+a(r-s)$, with a common multiplier from 0 to 1.5 in steps of 0.001. This post-hoc analysis holds fixed both weekday forecasts, daily capacity, common weekly purchase quantity, 80% retention and the purchase schedules. Only the outcome used in the replay varies.
 
 Compute WAPE as total absolute error divided by total demand within each week. Compute fill as total quantity served divided by the same denominator. Average the weekly ratios with equal weights. A positive contrast favors the recovered forecast. The WAPE column subtracts the recovered error from the raw error. Fill columns subtract raw service from recovered service.
 
@@ -410,6 +408,8 @@ Compute WAPE as total absolute error divided by total demand within each week. C
 All entries are percentage points over the 13 complete weeks. Proportional fill changes sign between **0.213 and 0.214**. Forecast error changes rank between **0.414 and 0.415** on these weeks, and between 0.408 and 0.409 using all 17 forecast origins. These are numerical brackets for the specified schedules and demand path. A grid alone cannot rule out additional crossings between adjacent points.
 
 **Influence of individual weeks.** At the full proxy, dropping each week in turn gives 12-week mean differences of −1.623 to −1.447 points for the archive, −1.585 to −1.401 for the fresh solve, and +0.512 to +0.655 for proportional timing. Each proportional omission has a grid crossing, with brackets spanning 0.163 to 0.264. These are sensitivity ranges, not sampling intervals.
+
+**Sensitivity to gaps in the weekday history.** A separate retrospective check omits the four affected weeks from both schedules. In `data/weekly_service.csv`, keep rows with `multiplier = 1` and `week` on or after May 19, 2025. Across those nine weeks, the means of `archived` and `proportional` are −1.70 and +0.52 percentage points. The reversal persists when the evaluation drops those dates and retains all 25 products. The original schedules are unchanged.
 
 **Between grid points.** For weekly sales total $S>0$ and total uplift $U$, increasing the multiplier by $h$ raises demand by $hU$. With fixed purchases, no backorders and retention at most one, each plan's total service rises by between zero and $hU$. Higher early demand can only reduce later inventory. The lower bound also follows from conservation, since spoilage and terminal inventory cannot increase. Thus the difference in served quantities changes by at most $hU$ in absolute value. Allowing for the changing denominator bounds the change in the fill contrast by $2hU/S$. Averaging this bound over weeks at a half-step of 0.0005 gives 0.02048 percentage points. Even after adding that bound to their grid maxima (−1.1303 and −1.0922), both two-stage comparisons stay negative throughout this interval. This does not cover arbitrary optimal schedules or product-specific demand errors.
 

@@ -1,9 +1,8 @@
 # Data Setup
 
-Download the original [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT) `train.parquet` and `eval.parquet` files. These are inputs to the complete study, not generated research outputs.
+Download `train.parquet` and `eval.parquet` from Dingdong-Inc’s [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT). The dataset is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The three public CSV files below summarize calculations from these inputs.
 
 The [dataset's data directory](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT/tree/main/data) lists approximately **315 MB** for `train.parquet` and **2.01 MB** for `eval.parquet` (about **317 MB** total).
-The dataset is published by **Dingdong-Inc** under **CC BY 4.0**; see its [dataset card](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT) for attribution and license terms.
 
 ```text
 data/
@@ -21,7 +20,7 @@ Run notebooks in numeric order, from their `notebooks/` working directory:
 1. `01_dataset_audit.ipynb` creates `data/processed/study_portfolio.csv` from the full raw dataset.
 2. `02_demand_analysis.ipynb` creates `recovered_demand.csv` and `demand_forecast.csv`; it also validates the recovery rule and the original forecast.
 3. `03_optimization.ipynb` uses the regenerated forecasts to solve the fixed seven-day planning LP.
-4. `04_policy_evaluation.ipynb` reads the original raw Parquet again, filters using the regenerated cohort, recomputes all 17 time-ordered forecasts, and simulates 13 complete policy weeks. It writes its tables and audit under `data/processed/policy_evaluation/`.
+4. `04_policy_evaluation.ipynb` reads the original raw Parquet again, filters using the regenerated cohort, recomputes all 17 time-ordered forecasts, and simulates 13 complete policy weeks. It writes its tables and audit under `data/processed/policy_evaluation/`. The directory must be absent or empty before a run.
 
 **Observed runtime:** In one recorded Mac run, all four notebooks completed in approximately **2 minutes** after dependencies and raw data were available. Data download and environment installation are excluded; runtime varies by hardware and software versions.
 
@@ -31,13 +30,13 @@ The processed CSV files, notebook checkpoints, and complete raw Parquet are not 
 
 ## Archived forecast errors
 
-[forecast_scores.csv](forecast_scores.csv) retains the forecast origin, method, evaluation target and weekly WAPE from the original 17-origin evaluation. Each row summarizes a week across products. WAPE is stored as a fraction. The [check](../notebooks/check_service.py) reports the arithmetic mean across weeks as a percentage. A new run writes a separate score table under `processed/policy_evaluation/`.
+[forecast_scores.csv](forecast_scores.csv) retains the forecast origin, method, evaluation target and weekly WAPE from the original 17-origin evaluation. Each row summarizes a week across products. WAPE is stored as a fraction. The script `notebooks/check_service.py` reports the arithmetic mean across weeks as a percentage. A new run writes a separate score table under `processed/policy_evaluation/`.
 
-These weekly errors were calculated from Dingdong-Inc's [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The archived table includes neither individual sales nor forecasts by product.
+The archived table includes neither individual sales nor forecasts by product.
 
 ## Derived service contrasts
 
-[weekly_service.csv](weekly_service.csv) reports weekly changes in forecast error and simulated service calculated from Dingdong-Inc's [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each weekly contrast uses 25 products at Store 274. The [calculation](../notebooks/demand_path.py) fixes purchases, scores the schedules under four targets and aggregates across products and days. A fresh LP solve can return a different optimal schedule. The archived column uses the original actions.
+[weekly_service.csv](weekly_service.csv) reports weekly changes in forecast error and simulated service. Each weekly contrast uses 25 products at Store 274. The calculation in `notebooks/demand_path.py` holds purchases fixed and scores the schedules under four demand scenarios. A fresh LP solve can return a different optimal schedule. The archived column uses the original actions.
 
 [demand_path.csv](demand_path.csv) contains the same contrasts averaged at 1,501 multipliers from 0 through 1.5. Only the WAPE comparison has both a 17-origin and a 13-origin column. The three service differences always use the same 13 complete weeks. Both files derive from the two input extracts and the archived schedules.
 

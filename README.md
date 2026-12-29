@@ -6,11 +6,9 @@ A seven-day linear program (LP) generated one replenishment plan from sales fore
 
 What happened when both plans had to buy the same amount each week? The difference in simulated fill rates (reconstructed minus sales) changed from **−1.55 percentage points** under the archived schedules to **+0.59 points** under a rule favoring schedules proportional to the forecasts. For each forecast, the two schedules achieved the same planned service and minimum product fill. The proportional rule was tested after the original analysis. Actual unmet demand was unobserved.
 
-[Check the weekly averages](#check-the-weekly-averages) · [Test the tie-breaking rule](#does-the-product-order-change-the-decision)
+[Weekly comparisons](#weekly-comparisons) · [How the schedules were compared](docs/model_specification.md#timing-among-equally-good-plans)
 
 ![Weekly proxy fill-rate contrasts for the archived and proportional schedules](figures/allocation_timing.svg)
-
-[How the schedules were compared](docs/model_specification.md#timing-among-equally-good-plans) · [Run the sensitivity analysis](notebooks/allocation_sensitivity.py)
 
 ## Main findings
 
@@ -34,7 +32,7 @@ The budget comparison includes a week only if each plan can buy the specified am
 | 80% | 7 | −1.71 pp | −2.34 pp |
 | 90% / 100% | 0 | Not estimable under this restriction | Not estimable under this restriction |
 
-For context, forcing **all 13 weeks** to spend each budget gave archived two-stage differences of −1.09, −0.41, +1.39, +4.34 and +7.76 pp. The positive values include weeks with purchases above a model's forecast. The [additional comparisons](docs/model_specification.md#timing-among-equally-good-plans) keep the weeks and rules separate.
+For context, forcing **all 13 weeks** to spend each budget gave archived two-stage differences of −1.09, −0.41, +1.39, +4.34 and +7.76 pp. The positive values include weeks with purchases above a model's forecast.
 
 ![Forecast-feasible common-budget sensitivity](figures/budget_sensitivity.png)
 
@@ -54,15 +52,9 @@ At 30% of the reconstructed uplift, the recovered forecast had **1.04 points hig
 
 The horizontal axis varies only the assumed demand used to score the plans. Zero uses observed sales and one uses the full reconstruction. The data do not reveal which multiplier best describes unmet demand. [Methods, sign changes and week omissions](docs/model_specification.md#varying-the-demand-used-for-evaluation)
 
-## Check the weekly averages
+## Weekly comparisons
 
-Run `python3 -B notebooks/check_service.py` from the repository root. The [52 summary rows](data/weekly_service.csv) cover 13 weeks under four assumptions about demand. They contain no individual transactions. The script needs only the Python standard library. It checks the weekly means, counts wins and drops each week in turn.
-
-The same command reads the [204 archived forecast scores](data/forecast_scores.csv), checks all 17 forecast origins for each method and target, and identifies the lowest mean error in each row of the forecast table. Run `python3 -B notebooks/test_check_service.py` to exercise the checks on synthetic scores.
-
-To redraw both SVG figures, run `python3 -B notebooks/service_figures.py`. It checks the four weekly means against the [1,501-point demand path](data/demand_path.csv) and replaces only `figures/allocation_timing.svg` and `figures/demand_path.svg`.
-
-At full reconstruction, the archived and newly solved two-stage schedules favored the sales forecast. Proportional timing favored the reconstructed forecast.
+Each row averages the same 13 weeks. When recorded sales serve as the evaluation target, both scheduling rules favor the sales forecast. At full reconstruction, the proportional rule favors the reconstructed forecast.
 
 | Fraction of the reconstructed increment | WAPE gain | Archived schedule | New two-stage solve | Proportional timing |
 |---|---:|---:|---:|---:|
@@ -71,7 +63,17 @@ At full reconstruction, the archived and newly solved two-stage schedules favore
 | 100% | +3.738 | −1.550 | −1.507 | +0.588 |
 | 150% | +5.049 | −1.130 | −1.092 | +0.643 |
 
-All figures are percentage points. Positive values favor reconstruction. WAPE gain is the sales forecast's error minus the reconstructed forecast's error. Service differences use the opposite subtraction because higher fill is better. At 30%, the proportional plan improves service even as forecast accuracy deteriorates. Across 200 random linear tie-breaks the full-proxy contrast ranged from −1.994 to −1.166 points. These draws explore schedules and do not sample them uniformly.
+All entries are percentage points. Positive values favor reconstruction. WAPE gain is the reduction in forecast error relative to the sales forecast. The service columns show the corresponding change in fill rate. The last three columns use the same weekly purchase totals.
+
+Across 200 random linear tie-breaks, the full-proxy contrast ranged from −1.994 to −1.166 points. These draws explore schedules without sampling them uniformly.
+
+### Reproducing the tables and figures
+
+Run `python3 -B notebooks/check_service.py` from the repository root. The script uses the Python standard library to check weekly means, count wins and omit each week in turn. The [52 weekly comparisons](data/weekly_service.csv) cover four demand scenarios and contain no individual transactions.
+
+The same command checks the [204 archived forecast scores](data/forecast_scores.csv) for all 17 origins and ranks the four methods separately for each evaluation target. Run `python3 -B notebooks/test_check_service.py` to test the checks on synthetic scores.
+
+To redraw both SVG figures, run `python3 -B notebooks/service_figures.py`. It checks the four weekly means against the [1,501-point demand path](data/demand_path.csv) and replaces only `figures/allocation_timing.svg` and `figures/demand_path.svg`.
 
 ### Does the product order change the decision?
 
@@ -84,7 +86,7 @@ Each of 25 permutations places the same 25 products in a different order in both
 
 Each difference is the reconstructed-input plan minus the sales-input plan, evaluated on the full reconstructed proxy. Reordering changed the size of the contrast. Its direction stayed the same within each rule in this exploratory run. The permutations reuse the same weeks and cannot quantify sampling uncertainty. Solver versions can select different schedules. The retrospective portfolio also requires product availability in the evaluation file.
 
-From the project root, with the [two source files](data/README.md) in place, run
+With both source files in `data/raw/`, run these commands from the project root.
 
     python3 -B notebooks/demand_path.py --orders 25
     python3 -B notebooks/allocation_sensitivity.py --directions 200
@@ -93,13 +95,13 @@ The first command prints the demand path, including the 0.30 scenario, and repea
 
 ### Where could the unobserved demand fall?
 
-The [stress tests](notebooks/stress_checks.py) redistribute extra demand across products and days while keeping the weekly total fixed. Each test halves or doubles the relative weight of one of four groups. Two groups reflect stockout duration (over eight hours or over twelve hours). The other two cover weekends and Monday through Wednesday. Weekly rescaling caps each increment at 1.5 times its original size before the scenario fraction is applied.
+The stress tests redistribute extra demand across products and days while keeping the weekly total fixed. Each test halves or doubles the relative weight of one of four groups. Two groups reflect stockout duration (over eight hours or over twelve hours). The other two cover weekends and Monday through Wednesday. Weekly rescaling caps each increment at 1.5 times its original size before the scenario fraction is applied.
 
 At full uplift the proportional contrast ranged from +0.525 to +0.641 points across the eight scenarios. With only 30% of the uplift, the range was +0.037 to +0.218. The lower end is close to zero. These scenarios bound neither the actual missing demand nor the service difference under other reconstruction errors.
 
-**Cohort selection.** Holding the store fixed and applying the selection criteria before March 24, 2025 gave 27 products. Over the 13 policy weeks, 468 product-days were missing and no week was complete. Rebuilding forecasts, capacity and budgets for the 21 products shared with the original cohort gave −1.426 points for the two-stage rule and +0.670 for proportional timing. The overlap still depends on later availability. Missing days were never set to zero.
+**Cohort selection.** The [selection criteria](docs/dataset_notes.md) use the full sample. Holding the store fixed and applying those criteria before March 24, 2025 gave 27 products. Over the 13 policy weeks, 468 product-days were missing and no week was complete. Rebuilding forecasts, capacity and budgets for the 21 products shared with the original cohort gave −1.426 points for the two-stage rule and +0.670 for proportional timing. The overlap still depends on later availability. Missing days were never set to zero.
 
-Run `python3 -B notebooks/stress_checks.py` after [setting up the data](data/README.md). Use `python3 -B notebooks/demand_path.py --weekly --grid` for weekly summaries and the full grid from a new solve. The historical column requires the optional schedule file.
+Run `python3 -B notebooks/stress_checks.py`. Use `python3 -B notebooks/demand_path.py --weekly --grid` for weekly summaries and the full grid from a new solve. The historical column requires the optional schedule file.
 
 ## Research workflow
 
@@ -112,11 +114,7 @@ Run the notebooks in order. The final evaluation uses the cohort from Notebook 0
 | [03 — Optimization](notebooks/03_optimization.ipynb) | Reproduce the original seven-day service/fairness LP, myopic benchmark, shadow values and capacity sensitivity |
 | [04 — Policy Evaluation](notebooks/04_policy_evaluation.ipynb) | Regenerate 17 weekly prediction origins, 13 complete policy weeks, budget contrasts, inventory diagnostics and sensitivity |
 
-The four notebooks use the shared research implementation in
-[`notebooks/research_core.py`](notebooks/research_core.py) for recovery,
-model training and optimization. The explanatory exploratory diagnostics in
-Notebook 02 retain their own analyses, while reusable numerical functions
-are shared. The notebooks regenerate their inputs from the two source Parquet files.
+Notebooks 02–04 use [`notebooks/research_core.py`](notebooks/research_core.py) for demand recovery, model fitting or optimization. Notebook 01 selects the products from the two source files.
 
 ## Methods and original planning benchmark
 
@@ -125,12 +123,11 @@ pre-origin hourly sales shares on partially censored days and historical
 product-weekday means when censoring is more severe. The reconstruction is
 never below observed sales. The original rule comparison yielded **13.8% validation WAPE** on artificially masked complete days used for selection. True lost demand during stockouts is unobserved.
 
-**Forecasts.** The original final-week four-week same-weekday mean achieved
-approximately **26.8% WAPE** on 81 uncensored product-days. Historical
-comparisons also evaluate fixed Random Forest and XGBoost specifications.
-For each of 17 forecast origins, WAPE divides the sum of absolute errors by the sum of target values for that week. The table averages those 17 ratios with equal weight. Only 13 weeks have the full portfolio needed for the decision comparison.
+**Forecasts.** For each product and day of the week, the two weekday baselines average the four most recent available observations before the forecast origin. One uses recorded sales and the other uses reconstructed demand. Missing dates can extend the lookback beyond four weeks. In the original final week, the reconstructed weekday mean achieved **26.8% WAPE** on 81 uncensored product-days.
 
-XGBoost had the lowest mean error on the reconstructed proxy and on uncensored days. The baseline using recorded sales on the same weekday over the previous four weeks had the lowest error on all recorded sales. A [second run](#which-results-repeated) tests how closely the models and allocation rules reproduce.
+For each of 17 forecast origins, WAPE divides the sum of absolute errors by the sum of target values for that week. The table averages the 17 ratios with equal weight. Only 13 weeks have the full portfolio needed for the decision comparison.
+
+XGBoost had the lowest mean error on reconstructed demand and on uncensored days. The sales-based weekday mean had the lowest error across all recorded sales.
 
 | Evaluation target | Raw weekday | Recovered weekday | Random Forest | XGBoost |
 |---|---:|---:|---:|---:|
@@ -138,7 +135,7 @@ XGBoost had the lowest mean error on the reconstructed proxy and on uncensored d
 | Recorded sales on uncensored days | 27.72% | 28.97% | 27.38% | 26.74% |
 | All recorded sales | 30.10% | 33.62% | 32.43% | 31.76% |
 
-[Notebook 02](notebooks/02_demand_analysis.ipynb) instead pools 1,372 predictions across eight validation folds before dividing by the total reconstructed demand. Its saved Random Forest WAPE is 29.42%. A separate refit gave 29.44%. The 17-origin comparison above uses [Notebook 04](notebooks/04_policy_evaluation.ipynb).
+Notebook 04 produced the 17 weekly comparisons above. Notebook 02 pools 1,372 predictions across eight validation folds before dividing total absolute error by total reconstructed demand. Its saved Random Forest WAPE is 29.42%. A separate refit gave 29.44%.
 
 Recovery helps the weekday baseline against a proxy built with the same rule. The comparison reverses on uncensored days, a selected subset. Neither comparison identifies demand during stockouts. The tree-model comparisons are retrospective.
 
@@ -177,7 +174,7 @@ A full Linux run of the four notebooks reproduced 17 origins, 13 complete weeks 
 | LP minus myopic, XGBoost | −0.20 pp | −0.25 pp |
 | XGBoost WAPE on proxy, uncensored days, all sales | 27.25%, 26.74%, 31.76% | 27.20%, 26.61%, 31.72% |
 
-In both runs, XGBoost had the lowest mean weekly WAPE for the reconstructed demand proxy and for sales on uncensored days. Across all recorded sales, the four-week same-weekday average of recorded sales had the lowest WAPE (30.10% in both runs).
+Both runs identified the same best forecast for each target. XGBoost had the lowest mean weekly WAPE on the demand proxy and on uncensored days. The sales-based weekday mean led on all recorded sales (30.10% in both runs).
 
 The tree forecasts differed slightly. Even with identical weekday forecasts, different schedules can satisfy both LP objectives. The fixed-purchase difference stayed negative in the two runs of the original solver rule. Switching the rule to proportional timing changed the sign on the proxy. The comparison cannot isolate any one dependency as the cause of the numerical differences.
 
@@ -185,21 +182,15 @@ After running the notebooks, compare the new results with the tables using `pyth
 
 ## Independent reproduction
 
-1. Download the original `train.parquet` and `eval.parquet` from
-   [FreshRetailNet-LT](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-LT)
-   into `data/raw/`, as described in [Data Setup](data/README.md).
-2. Install requirements in a Python virtual environment:
+1. Follow the [data setup instructions](data/README.md) to place `train.parquet` and `eval.parquet` in `data/raw/`.
+2. Install the dependencies in a virtual environment.
 
    ```bash
    python3 -m venv .venv
    .venv/bin/python -m pip install -r requirements.txt
    ```
 
-3. Run [01](notebooks/01_dataset_audit.ipynb) →
-   [02](notebooks/02_demand_analysis.ipynb) →
-   [03](notebooks/03_optimization.ipynb) →
-   [04](notebooks/04_policy_evaluation.ipynb) in order, using the
-   `notebooks/` directory as their working directory and the same environment.
+3. Run Notebooks 01–04 in order from `notebooks/` using the same environment. Notebook 04 creates `data/processed/policy_evaluation/` if needed and stops if it contains files. Use a fresh working directory for a new run to preserve existing results.
 4. Inspect `data/processed/policy_evaluation/SCIENTIFIC_AUDIT.json` and
    the regenerated CSVs. The original plots come from the notebooks.
 5. For the additional schedule and masking checks, run `python3 -B notebooks/allocation_sensitivity.py --directions 200` from the project root. The weekly chart compares the archived schedules with the additional selector. Exact two-stage schedules can differ across solver runs.
@@ -233,7 +224,3 @@ outcomes from the 13-week decision replay.
   resource-limited purchasing ceilings. High forced budgets can overpurchase
   relative to a model's own predicted demand; those results are not
   an identified allocation-value estimate.
-
-See [Model Specification](docs/model_specification.md),
-[Dataset Notes](docs/dataset_notes.md), and [Raw Data Setup](data/README.md)
-for the mathematical formulation, exact assumptions and study provenance.
