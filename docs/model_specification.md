@@ -391,6 +391,30 @@ The following common-budget comparisons use the fresh solve. Eligible weeks are 
 | 90% | 0 | +4.40 | — | +1.19 | — |
 | 100% | 0 | +7.76 | — | +0.80 | — |
 
+## Varying the demand used for evaluation
+
+For recorded sales $s$ and reconstructed demand $r$, use $y(a)=s+a(r-s)$, with a common multiplier from 0 to 1.5 in steps of 0.001. This post-hoc analysis holds fixed the two four-week weekday forecasts, daily capacity, common weekly purchase quantity, 80% retention and the purchase schedules. Only the outcome used in the replay varies.
+
+Compute WAPE as total absolute error divided by total demand within each week. Compute fill as total quantity served divided by the same denominator. Average the weekly ratios with equal weights. A positive contrast favors the recovered forecast. The WAPE column subtracts the recovered error from the raw error. Fill columns subtract raw service from recovered service.
+
+| Uplift multiplier | WAPE reduction | Archived fill difference | Fresh solve | Proportional timing |
+|---|---:|---:|---:|---:|
+| 0 | −4.086 | −3.127 | −3.016 | −0.357 |
+| 0.25 | −1.510 | −2.621 | −2.507 | +0.061 |
+| 0.50 | +0.718 | −2.169 | −2.100 | +0.381 |
+| 0.75 | +2.480 | −1.856 | −1.816 | +0.523 |
+| 1.00 | +3.738 | −1.550 | −1.507 | +0.588 |
+| 1.25 | +4.535 | −1.329 | −1.292 | +0.616 |
+| 1.50 | +5.049 | −1.130 | −1.092 | +0.643 |
+
+All entries are percentage points over the 13 complete weeks. Proportional fill changes sign between **0.213 and 0.214**. Forecast error changes rank between **0.414 and 0.415** on these weeks, and between 0.408 and 0.409 using all 17 forecast origins. These are numerical brackets for the specified schedules and demand path. A grid alone cannot rule out additional crossings between adjacent points.
+
+**Influence of individual weeks.** At the full proxy, dropping each week in turn gives 12-week mean differences of −1.623 to −1.447 points for the archive, −1.585 to −1.401 for the fresh solve, and +0.512 to +0.655 for proportional timing. Each proportional omission has a grid crossing, with brackets spanning 0.163 to 0.264. These are sensitivity ranges, not sampling intervals.
+
+**Between grid points.** For weekly sales total $S>0$ and total uplift $U$, increasing the multiplier by $h$ raises demand by $hU$. With fixed purchases, no backorders and retention at most one, each plan's total service rises by between zero and $hU$. Higher early demand can only reduce later inventory. The lower bound also follows from conservation, since spoilage and terminal inventory cannot increase. Thus the difference in served quantities changes by at most $hU$ in absolute value. Allowing for the changing denominator bounds the change in the fill contrast by $2hU/S$. Averaging this bound over weeks at a half-step of 0.0005 gives 0.02048 percentage points. Even after adding that bound to their grid maxima (−1.1303 and −1.0922), both two-stage comparisons stay negative throughout this interval. This does not cover arbitrary optimal schedules or product-specific demand errors.
+
+Run `python3 -B notebooks/demand_path.py` with the [original inputs](../data/README.md). Specify `--actions PATH` to include a saved `base_equal_budget_actions.csv`. The public checkout excludes those historical actions. A fresh solve can pick another optimum. The code checks forecast alignment, feasibility, both planning objectives and the original inventory recursion at 0, 1 and 1.5. Calculations used NumPy 2.3.5, pandas 2.2.3 and SciPy 1.17.0.
+
 ## The switch after twelve masked hours
 
 Across 17 origins the [supplement](../notebooks/allocation_sensitivity.py) takes 1,564 complete product-days, masks 12 and 13 consecutive operating hours from the same four start times, and evaluates both estimators on each mask. High-volume days reach the product's pre-origin upper quartile of complete-day operating sales. The table pools absolute error and divides by total complete sales in each stratum.

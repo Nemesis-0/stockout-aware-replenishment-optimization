@@ -55,6 +55,14 @@ choose different purchase schedules that are equally good for
 its forecast-service and fairness objectives. Those equally optimal schedules
 may nonetheless lead to different simulated results.
 
+## When does the ranking change?
+
+At 30% of the reconstructed uplift, the recovered forecast had **1.04 points higher WAPE** across the same 13 weeks. Yet its proportional schedule filled **0.14 points more** of that demand, while the archived schedule filled **2.52 points less**. Both comparisons fix the weekly purchase total. The forecast error alone cannot tell us which schedule will serve more demand.
+
+![Changes in forecast error and fill rate as the evaluation target varies](figures/demand_path.svg)
+
+The horizontal axis varies only the assumed demand used to score the plans. Zero uses observed sales and one uses the full reconstruction. The data do not reveal which multiplier best describes unmet demand. [Methods, sign changes and week omissions](docs/model_specification.md#varying-the-demand-used-for-evaluation)
+
 ## Research workflow
 
 | Notebook | Question and output |
